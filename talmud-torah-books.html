@@ -1,0 +1,1888 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>הזמנת ספרים – תלמוד תורה חב"ד מגדל העמק</title>
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;700;900&family=Assistant:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+<style>
+/* ======= RESET & ROOT ======= */
+:root {
+  --navy: #1a2744;
+  --navy-light: #243260;
+  --gold: #c9a84c;
+  --gold-light: #e8c97a;
+  --gold-pale: #fdf6e3;
+  --cream: #faf8f3;
+  --white: #ffffff;
+  --gray: #6b7280;
+  --gray-light: #f3f4f6;
+  --red: #dc2626;
+  --green: #16a34a;
+  --border: #e5e0d0;
+  --shadow: 0 4px 24px rgba(26,39,68,0.10);
+  --shadow-lg: 0 8px 40px rgba(26,39,68,0.16);
+  --radius: 12px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Assistant',sans-serif;background:var(--cream);color:var(--navy);min-height:100vh}
+
+/* ======= SCREENS ======= */
+.screen{display:none}
+.screen.active{display:block}
+
+/* ======= LOGIN SCREEN ======= */
+#screen-login{
+  min-height:100vh;
+  background: linear-gradient(160deg, var(--navy) 0%, #0f1a38 100%);
+  display:flex;align-items:center;justify-content:center;padding:20px;
+}
+#screen-login.active{display:flex}
+.login-box{
+  background:white;border-radius:20px;padding:40px 36px;
+  max-width:420px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,0.4);
+  text-align:center;
+}
+.login-logo{
+  width:72px;height:72px;background:var(--navy);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:2.2rem;margin:0 auto 20px;
+}
+.login-title{font-family:'Frank Ruhl Libre',serif;font-size:1.6rem;font-weight:900;color:var(--navy);margin-bottom:4px}
+.login-sub{font-size:0.85rem;color:var(--gray);margin-bottom:28px}
+.login-tabs{display:flex;border:2px solid var(--border);border-radius:10px;margin-bottom:24px;overflow:hidden}
+.login-tab{flex:1;padding:10px;cursor:pointer;font-weight:700;font-size:0.85rem;color:var(--gray);transition:all .2s;background:white}
+.login-tab.active{background:var(--navy);color:white}
+.login-step{display:none}
+.login-step.active{display:block}
+.login-input{
+  width:100%;padding:12px 16px;border:2px solid var(--border);border-radius:10px;
+  font-family:'Assistant',sans-serif;font-size:1rem;color:var(--navy);
+  direction:ltr;text-align:center;margin-bottom:12px;transition:border-color .2s;
+}
+.login-input:focus{outline:none;border-color:var(--gold)}
+.login-input.rtl-input{direction:rtl;text-align:right}
+.btn-login{
+  width:100%;padding:13px;background:var(--navy);color:white;border:none;
+  border-radius:10px;font-family:'Assistant',sans-serif;font-size:1rem;
+  font-weight:700;cursor:pointer;transition:all .2s;margin-bottom:8px;
+}
+.btn-login:hover{background:var(--navy-light)}
+.btn-login.gold{background:var(--gold);color:var(--navy)}
+.btn-login.gold:hover{background:var(--gold-light)}
+.login-back{color:var(--gray);font-size:0.85rem;cursor:pointer;text-decoration:underline;margin-top:8px;display:inline-block}
+.login-hint{font-size:0.78rem;color:var(--gray);margin-top:8px;line-height:1.4}
+.login-error{color:var(--red);font-size:0.85rem;margin-bottom:10px;display:none}
+.otp-inputs{display:flex;gap:8px;justify-content:center;margin-bottom:12px;direction:ltr}
+.otp-input{
+  width:44px;height:52px;border:2px solid var(--border);border-radius:8px;
+  text-align:center;font-size:1.5rem;font-weight:700;color:var(--navy);
+  font-family:'Assistant',sans-serif;transition:border-color .2s;
+}
+.otp-input:focus{outline:none;border-color:var(--gold)}
+
+/* ======= HEADER ======= */
+.header{
+  background:var(--navy);color:white;position:sticky;top:0;z-index:100;
+  box-shadow:0 2px 20px rgba(0,0,0,0.3);
+}
+.header-inner{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 24px;gap:16px;
+}
+.header-title{font-family:'Frank Ruhl Libre',serif;font-size:1.25rem;font-weight:700;color:var(--gold-light)}
+.header-sub{font-size:0.75rem;color:rgba(255,255,255,0.55);margin-top:2px}
+.header-emblem{width:44px;height:44px;background:var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.5rem;flex-shrink:0}
+.header-user{display:flex;align-items:center;gap:10px}
+.header-user-name{font-size:0.82rem;color:rgba(255,255,255,0.75)}
+.btn-logout{padding:6px 14px;background:transparent;border:1.5px solid rgba(255,255,255,0.3);border-radius:7px;color:rgba(255,255,255,0.7);cursor:pointer;font-size:0.8rem;font-family:'Assistant',sans-serif;transition:all .2s}
+.btn-logout:hover{border-color:white;color:white}
+
+/* ======= NAV TABS ======= */
+.nav-tabs{
+  background:var(--navy);border-top:1px solid rgba(255,255,255,0.08);
+  display:flex;padding:0 24px;gap:0;overflow-x:auto;
+}
+.nav-tab{
+  padding:10px 18px;color:rgba(255,255,255,0.5);cursor:pointer;
+  font-size:0.85rem;font-weight:600;border-bottom:3px solid transparent;
+  transition:all .2s;white-space:nowrap;
+}
+.nav-tab:hover{color:var(--gold-light)}
+.nav-tab.active{color:var(--gold-light);border-bottom-color:var(--gold)}
+
+/* ======= MAIN ======= */
+.main{padding:24px;max-width:1200px;margin:0 auto}
+.panel{display:none}
+.panel.active{display:block}
+
+/* ======= CARDS ======= */
+.card{background:white;border-radius:var(--radius);border:1px solid var(--border);box-shadow:var(--shadow);padding:22px;margin-bottom:18px}
+.card-title{font-family:'Frank Ruhl Libre',serif;font-size:1.1rem;font-weight:700;color:var(--navy);margin-bottom:14px;padding-bottom:10px;border-bottom:2px solid var(--gold-pale);display:flex;align-items:center;gap:8px}
+
+/* ======= STATS ======= */
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:20px}
+.stat-box{background:white;border:1px solid var(--border);border-radius:10px;padding:16px;text-align:center;box-shadow:var(--shadow)}
+.stat-num{font-family:'Frank Ruhl Libre',serif;font-size:2rem;font-weight:900;color:var(--navy);line-height:1}
+.stat-label{font-size:0.75rem;color:var(--gray);margin-top:4px;font-weight:600}
+.stat-box.gold .stat-num{color:var(--gold)}
+.stat-box.green .stat-num{color:var(--green)}
+
+/* ======= FORMS ======= */
+.form-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:10px}
+.form-group{display:flex;flex-direction:column;gap:4px}
+.form-group label{font-size:0.78rem;font-weight:600;color:var(--gray)}
+.form-group input,.form-group select,.form-group textarea{
+  padding:9px 12px;border:1.5px solid var(--border);border-radius:7px;
+  font-family:'Assistant',sans-serif;font-size:0.9rem;color:var(--navy);
+  background:white;transition:border-color .2s;direction:rtl;
+}
+.form-group input:focus,.form-group select:focus{outline:none;border-color:var(--gold)}
+
+/* ======= BUTTONS ======= */
+.btn{padding:9px 18px;border-radius:7px;border:none;cursor:pointer;font-family:'Assistant',sans-serif;font-size:0.85rem;font-weight:700;transition:all .18s;display:inline-flex;align-items:center;gap:6px}
+.btn-primary{background:var(--navy);color:white}
+.btn-primary:hover{background:var(--navy-light);transform:translateY(-1px)}
+.btn-gold{background:var(--gold);color:var(--navy)}
+.btn-gold:hover{background:var(--gold-light)}
+.btn-outline{background:white;color:var(--navy);border:1.5px solid var(--border)}
+.btn-outline:hover{border-color:var(--navy)}
+.btn-danger{background:var(--red);color:white}
+.btn-danger:hover{background:#b91c1c}
+.btn-green{background:var(--green);color:white}
+.btn-green:hover{background:#15803d}
+.btn-sm{padding:5px 11px;font-size:0.78rem}
+
+/* ======= TABLE ======= */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:0.86rem}
+th{background:var(--navy);color:var(--gold-light);padding:10px 12px;text-align:right;font-weight:600;font-size:0.8rem;white-space:nowrap}
+td{padding:9px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+tr:hover td{background:var(--gold-pale)}
+tr:last-child td{border-bottom:none}
+
+/* ======= BADGES ======= */
+.badge{padding:2px 10px;border-radius:20px;font-size:0.73rem;font-weight:700;display:inline-block}
+.badge-a1{background:#dbeafe;color:#1e40af}
+.badge-a2{background:#bfdbfe;color:#1d4ed8}
+.badge-b1{background:#dcfce7;color:#166534}
+.badge-b2{background:#bbf7d0;color:#15803d}
+.badge-c1{background:#fef3c7;color:#92400e}
+.badge-c2{background:#fde68a;color:#78350f}
+.badge-d1{background:#fce7f3;color:#9d174d}
+.badge-d2{background:#fbcfe8;color:#831843}
+.badge-e1{background:#ede9fe;color:#5b21b6}
+.badge-e2{background:#ddd6fe;color:#4c1d95}
+.badge-f1{background:#ffedd5;color:#9a3412}
+.badge-f2{background:#fed7aa;color:#7c2d12}
+.badge-g1{background:#cffafe;color:#155e75}
+.badge-g2{background:#a5f3fc;color:#0e7490}
+.badge-h1{background:#f0fdf4;color:#14532d;border:1px solid #bbf7d0}
+.badge-h2{background:#dcfce7;color:#052e16;border:1px solid #86efac}
+.badge-all{background:#f3f4f6;color:#374151}
+
+/* ======= ROW COLORS ======= */
+.row-a td:first-child{border-right:3px solid #3b82f6}
+.row-b td:first-child{border-right:3px solid #22c55e}
+.row-c td:first-child{border-right:3px solid #f59e0b}
+.row-d td:first-child{border-right:3px solid #ec4899}
+.row-e td:first-child{border-right:3px solid #8b5cf6}
+.row-f td:first-child{border-right:3px solid #f97316}
+.row-g td:first-child{border-right:3px solid #06b6d4}
+.row-h td:first-child{border-right:3px solid #10b981}
+
+/* ======= MODAL ======= */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:1000;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.open{display:flex}
+.modal{background:white;border-radius:14px;padding:26px;max-width:580px;width:100%;max-height:90vh;overflow-y:auto;box-shadow:var(--shadow-lg)}
+.modal-title{font-family:'Frank Ruhl Libre',serif;font-size:1.15rem;font-weight:700;margin-bottom:18px;color:var(--navy)}
+.modal-footer{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;padding-top:14px;border-top:1px solid var(--border)}
+
+/* ======= MISC ======= */
+.actions-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.search-input{padding:8px 14px;border:1.5px solid var(--border);border-radius:7px;font-family:'Assistant',sans-serif;font-size:0.86rem;width:200px;direction:rtl}
+.search-input:focus{outline:none;border-color:var(--gold)}
+.filter-select{padding:8px 12px;border:1.5px solid var(--border);border-radius:7px;font-family:'Assistant',sans-serif;font-size:0.84rem;color:var(--navy)}
+.empty-state{text-align:center;padding:40px 20px;color:var(--gray)}
+.empty-state .emoji{font-size:2.5rem;margin-bottom:8px}
+.section-divider{display:flex;align-items:center;gap:12px;margin:18px 0;color:var(--gray);font-size:0.78rem;font-weight:600}
+.section-divider::before,.section-divider::after{content:'';flex:1;height:1px;background:var(--border)}
+.upload-zone{border:2px dashed var(--border);border-radius:10px;padding:28px;text-align:center;cursor:pointer;transition:all .2s;color:var(--gray)}
+.upload-zone:hover{border-color:var(--gold);background:var(--gold-pale)}
+.upload-zone .emoji{font-size:1.8rem;display:block;margin-bottom:6px}
+.notif{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--navy);color:white;padding:12px 24px;border-radius:8px;font-size:0.9rem;font-weight:600;z-index:9999;transition:transform .3s;white-space:nowrap;box-shadow:var(--shadow-lg)}
+.notif.show{transform:translateX(-50%) translateY(0)}
+.notif.success{background:var(--green)}
+.notif.error{background:var(--red)}
+.print-area{display:none}
+input[type=checkbox]{accent-color:var(--navy);width:16px;height:16px}
+
+/* ======= BOOK IMAGE ======= */
+.book-thumb{width:40px;height:52px;object-fit:cover;border-radius:4px;border:1px solid var(--border)}
+.book-thumb-placeholder{width:40px;height:52px;background:var(--gray-light);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;border:1px solid var(--border)}
+.img-preview-wrap{position:relative;display:inline-block}
+.img-preview{width:80px;height:100px;object-fit:cover;border-radius:6px;border:2px solid var(--border)}
+.img-remove{position:absolute;top:-6px;right:-6px;background:var(--red);color:white;border:none;border-radius:50%;width:20px;height:20px;cursor:pointer;font-size:0.75rem;display:flex;align-items:center;justify-content:center}
+
+/* ======= SUPPLIER SECTION ======= */
+.supplier-section{background:var(--gold-pale);border:1px solid var(--gold);border-radius:10px;padding:14px;margin-bottom:10px}
+.supplier-name{font-weight:700;font-size:0.95rem;color:var(--navy);margin-bottom:8px}
+
+/* ======= PARENT ORDER VIEW ======= */
+#screen-parent.active{display:block}
+.parent-hero{
+  background:linear-gradient(135deg, var(--navy) 0%, #243260 100%);
+  color:white;padding:28px 24px;text-align:center;
+}
+.parent-hero-title{font-family:'Frank Ruhl Libre',serif;font-size:1.6rem;font-weight:900;color:var(--gold-light);margin-bottom:4px}
+.parent-hero-sub{font-size:0.85rem;color:rgba(255,255,255,0.65)}
+.parent-main{padding:20px;max-width:700px;margin:0 auto}
+.book-order-item{
+  display:flex;align-items:center;gap:14px;padding:14px;
+  border-bottom:1px solid var(--border);
+}
+.book-order-item:last-child{border-bottom:none}
+.book-order-info{flex:1}
+.book-order-name{font-weight:700;font-size:0.95rem;color:var(--navy)}
+.book-order-meta{font-size:0.78rem;color:var(--gray);margin-top:2px}
+.book-order-price{font-weight:700;color:var(--navy);white-space:nowrap;margin-left:8px}
+.book-order-check{flex-shrink:0}
+.book-order-check input[type=checkbox]{width:22px;height:22px;cursor:pointer}
+.order-summary-bar{
+  position:sticky;bottom:0;background:var(--navy);color:white;
+  padding:14px 20px;display:flex;align-items:center;justify-content:space-between;
+  box-shadow:0 -4px 20px rgba(0,0,0,0.2);
+}
+.order-summary-total{font-family:'Frank Ruhl Libre',serif;font-size:1.2rem;font-weight:700;color:var(--gold-light)}
+.parent-order-status{
+  background:#dcfce7;border:1.5px solid #86efac;border-radius:12px;
+  padding:20px;text-align:center;margin:20px 0;
+}
+.parent-order-status .big-check{font-size:2.5rem;margin-bottom:8px}
+.parent-order-status h3{font-family:'Frank Ruhl Libre',serif;color:#166534;font-size:1.2rem;font-weight:900}
+.parent-order-status p{color:#166534;font-size:0.85rem;margin-top:4px}
+
+/* ======= PRINT ======= */
+@media print{
+  body>*:not(.print-area){display:none!important}
+  .print-area{display:block!important}
+  .slip{page-break-after:always;padding:20mm;font-family:'Assistant',sans-serif;direction:rtl}
+  .slip:last-child{page-break-after:auto}
+  .slip-header{text-align:center;margin-bottom:12mm}
+  .slip-school{font-size:18pt;font-weight:900;color:#1a2744}
+  .slip-title{font-size:13pt;color:#c9a84c;margin-top:2mm}
+  .slip-info{border:2px solid #1a2744;border-radius:6px;padding:6mm;margin-bottom:8mm}
+  .slip-info-row{font-size:11pt;margin-bottom:2mm}
+  .slip-books table{width:100%;border-collapse:collapse;font-size:10pt}
+  .slip-books th{background:#1a2744;color:white;padding:3mm 4mm;text-align:right}
+  .slip-books td{padding:2.5mm 4mm;border-bottom:1px solid #e5e0d0}
+  .slip-total{font-size:12pt;font-weight:700;text-align:left;margin-top:4mm}
+  .slip-footer{margin-top:8mm;font-size:9pt;color:#6b7280;text-align:center}
+}
+
+/* ======= LOADING ======= */
+.loading-overlay{position:fixed;inset:0;background:rgba(26,39,68,0.85);z-index:9998;display:flex;flex-direction:column;align-items:center;justify-content:center;color:white;gap:16px}
+.loading-spinner{width:48px;height:48px;border:4px solid rgba(201,168,76,0.3);border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{font-family:'Frank Ruhl Libre',serif;font-size:1.1rem;color:var(--gold-light)}
+
+/* ======= RECAPTCHA ======= */
+#recaptcha-container{display:flex;justify-content:center;margin-bottom:12px}
+
+/* ======= SETUP BANNER ======= */
+.setup-banner{background:#fef3c7;border:2px solid #f59e0b;border-radius:10px;padding:16px;margin-bottom:20px;font-size:0.85rem;line-height:1.6}
+.setup-banner strong{color:#92400e;display:block;margin-bottom:6px;font-size:0.95rem}
+.setup-banner code{background:#fff;padding:2px 6px;border-radius:4px;font-size:0.82rem;border:1px solid #fcd34d}
+</style>
+</head>
+<body>
+
+<!-- ====== LOADING ====== -->
+<div class="loading-overlay" id="loading-overlay">
+  <div class="loading-spinner"></div>
+  <div class="loading-text">טוען...</div>
+</div>
+
+<!-- ====================================
+     SCREEN: LOGIN
+===================================== -->
+<div class="screen" id="screen-login">
+  <div class="login-box">
+    <div class="login-logo">📚</div>
+    <div class="login-title">תלמוד תורה חב"ד</div>
+    <div class="login-sub">מגדל העמק – הזמנות ספרי לימוד תשפ"ו</div>
+
+    <div class="login-tabs">
+      <div class="login-tab active" onclick="switchLoginTab('parent')">👨‍👩‍👦 הורים</div>
+      <div class="login-tab" onclick="switchLoginTab('admin')">🔐 מנהל</div>
+    </div>
+
+    <!-- PARENT TAB -->
+    <div id="login-parent" class="login-step active">
+      <!-- Step 1: phone -->
+      <div id="parent-step1" class="login-step active">
+        <div style="font-size:0.88rem;color:var(--gray);margin-bottom:16px;line-height:1.5">
+          הזינו את מספר הטלפון הרשום בבית הספר.<br>
+          תקבלו קוד SMS לאימות.
+        </div>
+        <div id="login-error-parent" class="login-error"></div>
+        <input class="login-input" type="tel" id="parent-phone" placeholder="050-0000000" dir="ltr" inputmode="tel">
+        <div id="recaptcha-container"></div>
+        <button class="btn-login gold" onclick="parentSendOTP()">📱 שלח קוד SMS</button>
+        <div class="login-hint">⚠️ יש להזין את הטלפון שנרשם בבית הספר</div>
+      </div>
+      <!-- Step 2: OTP -->
+      <div id="parent-step2" class="login-step">
+        <div style="font-size:0.88rem;color:var(--gray);margin-bottom:16px">הזינו את הקוד שקיבלתם ב-SMS:</div>
+        <div id="login-error-otp" class="login-error"></div>
+        <div class="otp-inputs">
+          <input class="otp-input" type="text" maxlength="1" inputmode="numeric" id="otp0" oninput="otpMove(0,this)">
+          <input class="otp-input" type="text" maxlength="1" inputmode="numeric" id="otp1" oninput="otpMove(1,this)">
+          <input class="otp-input" type="text" maxlength="1" inputmode="numeric" id="otp2" oninput="otpMove(2,this)">
+          <input class="otp-input" type="text" maxlength="1" inputmode="numeric" id="otp3" oninput="otpMove(3,this)">
+          <input class="otp-input" type="text" maxlength="1" inputmode="numeric" id="otp4" oninput="otpMove(4,this)">
+          <input class="otp-input" type="text" maxlength="1" inputmode="numeric" id="otp5" oninput="otpMove(5,this)">
+        </div>
+        <button class="btn-login gold" onclick="parentVerifyOTP()">✅ כניסה</button>
+        <span class="login-back" onclick="backToPhone()">← חזרה לשינוי מספר</span>
+      </div>
+    </div>
+
+    <!-- ADMIN TAB -->
+    <div id="login-admin" class="login-step">
+      <div id="login-error-admin" class="login-error"></div>
+      <input class="login-input rtl-input" type="email" id="admin-email" placeholder="אימייל מנהל" dir="ltr">
+      <input class="login-input" type="password" id="admin-pass" placeholder="סיסמה" dir="ltr" onkeydown="if(event.key==='Enter')adminLogin()">
+      <button class="btn-login" onclick="adminLogin()">🔐 כניסת מנהל</button>
+      <div class="login-hint">למנהל בלבד. הורים – השתמשו בלשונית "הורים"</div>
+    </div>
+  </div>
+</div>
+
+<!-- ====================================
+     SCREEN: ADMIN
+===================================== -->
+<div class="screen" id="screen-admin">
+  <div class="header">
+    <div class="header-inner">
+      <div class="header-emblem">📚</div>
+      <div style="flex:1">
+        <div class="header-title">תלמוד תורה חב"ד מגדל העמק</div>
+        <div class="header-sub">מערכת ניהול הזמנות ספרי לימוד – שנה"ל תשפ"ו</div>
+      </div>
+      <div class="header-user">
+        <span class="header-user-name" id="admin-username"></span>
+        <button class="btn-logout" onclick="logout()">יציאה</button>
+      </div>
+    </div>
+    <div class="nav-tabs" id="admin-nav">
+      <div class="nav-tab active" onclick="adminPanel('books')">📖 ספרים</div>
+      <div class="nav-tab" onclick="adminPanel('students')">👦 תלמידים</div>
+      <div class="nav-tab" onclick="adminPanel('orders')">📋 הזמנות</div>
+      <div class="nav-tab" onclick="adminPanel('supplier')">🏭 ספקים</div>
+      <div class="nav-tab" onclick="adminPanel('slips')">🗒️ דפי איסוף</div>
+    </div>
+  </div>
+
+  <div class="main">
+
+  <!-- SETUP BANNER (hidden after config) -->
+  <div class="setup-banner" id="setup-banner">
+    <strong>⚙️ הגדרת Firebase — שלב חובה לפני שיתוף</strong>
+    כדי שהנתונים יישמרו בענן ויסתנכרנו עם הורים, עליך להגדיר את Firebase:
+    <ol style="margin:8px 0 0 20px;line-height:2">
+      <li>כנס ל-<a href="https://console.firebase.google.com" target="_blank" style="color:#92400e">console.firebase.google.com</a> וצור פרויקט חדש</li>
+      <li>הפעל <strong>Authentication → Phone</strong> ו-<strong>Email/Password</strong></li>
+      <li>הפעל <strong>Firestore Database</strong> (מצב ייצור)</li>
+      <li>הוסף את פרטי הפרויקט שלך בראש קטע ה-JS (חפש <code>FIREBASE_CONFIG_HERE</code>)</li>
+      <li>הוסף <strong>הורים</strong> ב-Authentication → Email/Password עם האימייל שלך, וב-Firestore הוסף <code>admins/{uid}</code></li>
+    </ol>
+    <div style="margin-top:10px">
+      <strong>לבדיקה מהירה בלי Firebase:</strong> האתר עובד עם localStorage מקומי — כל הנתונים נשמרים על המחשב שלך.
+      <button class="btn btn-sm btn-outline" onclick="document.getElementById('setup-banner').style.display='none'" style="margin-right:8px">✕ הסתר</button>
+    </div>
+  </div>
+
+  <!-- PANEL: BOOKS -->
+  <div class="panel active" id="admin-panel-books">
+    <div class="stats-row" id="books-stats"></div>
+    <div class="card">
+      <div class="card-title">📖 ניהול ספרי הלימוד</div>
+      <div class="section-divider">הוספה ידנית</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>שם הספר *</label>
+          <input type="text" id="b-name" placeholder="חומש, סידור, גמרא...">
+        </div>
+        <div class="form-group">
+          <label>כיתה *</label>
+          <select id="b-class"><option value="">— בחר כיתה —</option></select>
+        </div>
+        <div class="form-group">
+          <label>ספק</label>
+          <input type="text" id="b-supplier" placeholder="שם הספק">
+        </div>
+        <div class="form-group">
+          <label>מחיר (₪)</label>
+          <input type="number" id="b-price" placeholder="0" min="0" step="0.5">
+        </div>
+        <div class="form-group">
+          <label>ISBN / קטלוג</label>
+          <input type="text" id="b-isbn" placeholder="אופציונלי">
+        </div>
+        <div class="form-group">
+          <label>תמונת ספר</label>
+          <input type="file" id="b-image" accept="image/*" onchange="previewBookImage(this)">
+          <div id="b-image-preview"></div>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;margin-bottom:20px">
+        <button class="btn btn-primary" onclick="addBook()">➕ הוסף ספר</button>
+      </div>
+
+      <div class="section-divider">ייבוא מקובץ CSV</div>
+      <div class="upload-zone" onclick="document.getElementById('csv-books').click()">
+        <span class="emoji">📂</span>
+        <strong>לחץ להעלאת קובץ CSV</strong><br>
+        <small>עמודות: שם_ספר, כיתה, ספק, מחיר</small>
+      </div>
+      <input type="file" id="csv-books" accept=".csv" style="display:none" onchange="importBooksCSV(event)">
+
+      <div class="section-divider">רשימת הספרים</div>
+      <div class="actions-row">
+        <input class="search-input" type="text" placeholder="🔍 חיפוש..." oninput="renderBooks()" id="search-books">
+        <select class="filter-select" onchange="renderBooks()" id="filter-books-class">
+          <option value="">כל הכיתות</option>
+        </select>
+        <button class="btn btn-outline btn-sm" onclick="exportBooksCSV()">⬇️ ייצוא CSV</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>תמונה</th><th>שם הספר</th><th>כיתה</th><th>ספק</th><th>מחיר</th><th>הוזמן</th><th>פעולות</th></tr></thead>
+          <tbody id="books-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL: STUDENTS -->
+  <div class="panel" id="admin-panel-students">
+    <div class="stats-row" id="students-stats"></div>
+    <div class="card">
+      <div class="card-title">👦 ניהול תלמידים</div>
+      <div class="section-divider">הוספה ידנית</div>
+      <div class="form-row">
+        <div class="form-group"><label>שם פרטי *</label><input type="text" id="s-first" placeholder="יוסף"></div>
+        <div class="form-group"><label>שם משפחה *</label><input type="text" id="s-last" placeholder="כהן"></div>
+        <div class="form-group"><label>כיתה *</label><select id="s-class"><option value="">— בחר —</option></select></div>
+        <div class="form-group"><label>טלפון הורה</label><input type="tel" id="s-phone" placeholder="050-0000000"></div>
+        <div class="form-group"><label>אימייל הורה</label><input type="email" id="s-email" placeholder="parent@email.com" dir="ltr"></div>
+      </div>
+      <button class="btn btn-primary" onclick="addStudent()" style="margin-bottom:20px">➕ הוסף תלמיד</button>
+
+      <div class="section-divider">ייבוא מ-CSV</div>
+      <div class="upload-zone" onclick="document.getElementById('csv-students').click()">
+        <span class="emoji">📂</span>
+        <strong>ייבוא תלמידים מ-CSV</strong><br>
+        <small>עמודות: שם_פרטי, שם_משפחה, כיתה, טלפון, אימייל</small>
+      </div>
+      <input type="file" id="csv-students" accept=".csv" style="display:none" onchange="importStudentsCSV(event)">
+
+      <div class="section-divider">רשימת תלמידים</div>
+      <div class="actions-row">
+        <input class="search-input" type="text" placeholder="🔍 חיפוש..." oninput="renderStudents()" id="search-students">
+        <select class="filter-select" onchange="renderStudents()" id="filter-students-class"><option value="">כל הכיתות</option></select>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>שם התלמיד</th><th>כיתה</th><th>טלפון</th><th>אימייל</th><th>סטטוס הזמנה</th><th>פעולות</th></tr></thead>
+          <tbody id="students-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL: ORDERS -->
+  <div class="panel" id="admin-panel-orders">
+    <div class="stats-row" id="orders-stats"></div>
+    <div class="card">
+      <div class="card-title">📋 הזמנות הורים</div>
+      <div class="actions-row">
+        <button class="btn btn-primary" onclick="openOrderModal()">➕ הזמנה חדשה</button>
+        <input class="search-input" type="text" placeholder="🔍 חיפוש..." oninput="renderOrders()" id="search-orders">
+        <select class="filter-select" onchange="renderOrders()" id="filter-orders-class"><option value="">כל הכיתות</option></select>
+        <select class="filter-select" onchange="renderOrders()" id="filter-orders-status">
+          <option value="">כל הסטטוסים</option>
+          <option value="pending">ממתין</option>
+          <option value="paid">שולם</option>
+          <option value="collected">נאסף</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>תלמיד</th><th>כיתה</th><th>ספרים</th><th>סה"כ</th><th>סטטוס</th><th>תאריך</th><th>פעולות</th></tr></thead>
+          <tbody id="orders-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL: SUPPLIER -->
+  <div class="panel" id="admin-panel-supplier">
+    <div class="card">
+      <div class="card-title">🏭 סיכום הזמנה לספקים</div>
+      <div class="actions-row">
+        <button class="btn btn-gold" onclick="exportSupplierCSV()">⬇️ ייצוא לאקסל</button>
+        <button class="btn btn-outline" onclick="printSupplier()">🖨️ הדפסה</button>
+      </div>
+      <div id="supplier-summary"></div>
+    </div>
+  </div>
+
+  <!-- PANEL: SLIPS -->
+  <div class="panel" id="admin-panel-slips">
+    <div class="card">
+      <div class="card-title">🗒️ דפי איסוף לתלמידים</div>
+      <div class="actions-row">
+        <button class="btn btn-gold" onclick="printAllSlips()">🖨️ הדפס הכל</button>
+        <select id="filter-slip-class" class="filter-select" onchange="renderSlipsPreview()"><option value="">כל הכיתות</option></select>
+      </div>
+      <div id="slips-preview"></div>
+    </div>
+  </div>
+
+  </div><!-- /main -->
+</div><!-- /screen-admin -->
+
+<!-- ====================================
+     SCREEN: PARENT
+===================================== -->
+<div class="screen" id="screen-parent">
+  <div class="header">
+    <div class="header-inner">
+      <div class="header-emblem">📚</div>
+      <div style="flex:1">
+        <div class="header-title">הזמנת ספרים</div>
+        <div class="header-sub" id="parent-header-sub">תלמוד תורה חב"ד מגדל העמק</div>
+      </div>
+      <div class="header-user">
+        <button class="btn-logout" onclick="logout()">יציאה</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- No student found -->
+  <div id="parent-no-student" style="display:none;padding:40px 20px;text-align:center">
+    <div style="font-size:3rem">🔍</div>
+    <div style="font-family:'Frank Ruhl Libre',serif;font-size:1.2rem;font-weight:700;color:var(--navy);margin:12px 0 6px">מספר הטלפון לא נמצא</div>
+    <div style="color:var(--gray);font-size:0.88rem;line-height:1.6">מספר הטלפון שלך לא רשום במערכת.<br>אנא פנה למזכירות בית הספר.</div>
+  </div>
+
+  <!-- Order already placed -->
+  <div id="parent-order-done" style="display:none" class="parent-main">
+    <div class="parent-order-status">
+      <div class="big-check">✅</div>
+      <h3>ההזמנה שלך נשמרה!</h3>
+      <p id="parent-order-done-text"></p>
+    </div>
+    <div id="parent-order-summary-card" class="card"></div>
+    <div style="text-align:center;margin-top:12px">
+      <button class="btn btn-outline" onclick="showParentOrderForm()">✏️ ערוך הזמנה</button>
+    </div>
+  </div>
+
+  <!-- Order form -->
+  <div id="parent-order-form" style="display:none">
+    <div class="parent-hero">
+      <div class="parent-hero-title" id="parent-student-name"></div>
+      <div class="parent-hero-sub" id="parent-student-class"></div>
+    </div>
+    <div class="parent-main">
+      <div class="card" style="padding:0;overflow:hidden">
+        <div style="padding:16px 20px;border-bottom:1px solid var(--border);font-weight:700;color:var(--navy)">
+          📚 בחרו את הספרים הנדרשים:
+        </div>
+        <div id="parent-books-list"></div>
+      </div>
+      <div style="height:70px"></div>
+    </div>
+    <div class="order-summary-bar">
+      <div>
+        <div style="font-size:0.78rem;color:rgba(255,255,255,0.65)">סה"כ לתשלום</div>
+        <div class="order-summary-total" id="parent-total">₪0.00</div>
+      </div>
+      <button class="btn btn-gold" onclick="parentSubmitOrder()">💾 שמור הזמנה</button>
+    </div>
+  </div>
+</div>
+
+<!-- ====================================
+     MODALS
+===================================== -->
+<!-- Edit Book Modal -->
+<div class="modal-overlay" id="edit-book-modal">
+  <div class="modal">
+    <div class="modal-title">✏️ עריכת ספר</div>
+    <input type="hidden" id="edit-book-id">
+    <div class="form-row">
+      <div class="form-group" style="grid-column:1/-1">
+        <label>שם הספר *</label>
+        <input type="text" id="edit-b-name">
+      </div>
+      <div class="form-group">
+        <label>כיתה *</label>
+        <select id="edit-b-class"></select>
+      </div>
+      <div class="form-group">
+        <label>ספק</label>
+        <input type="text" id="edit-b-supplier">
+      </div>
+      <div class="form-group">
+        <label>מחיר (₪)</label>
+        <input type="number" id="edit-b-price" min="0" step="0.5">
+      </div>
+      <div class="form-group">
+        <label>ISBN</label>
+        <input type="text" id="edit-b-isbn">
+      </div>
+      <div class="form-group" style="grid-column:1/-1">
+        <label>תמונת ספר (החלפה)</label>
+        <input type="file" id="edit-b-image" accept="image/*" onchange="previewEditImage(this)">
+        <div id="edit-b-image-preview"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeEditBook()">ביטול</button>
+      <button class="btn btn-primary" onclick="saveEditBook()">💾 שמור שינויים</button>
+    </div>
+  </div>
+</div>
+
+<!-- Order Modal -->
+<div class="modal-overlay" id="order-modal">
+  <div class="modal">
+    <div class="modal-title">📋 הזמנת ספרים</div>
+    <div class="form-row">
+      <div class="form-group" style="grid-column:1/-1">
+        <label>תלמיד *</label>
+        <select id="o-student" onchange="loadStudentBooks()"><option value="">— בחר תלמיד —</option></select>
+      </div>
+    </div>
+    <div id="o-books-list" style="margin-bottom:10px"></div>
+    <div id="o-total" style="font-weight:700;color:var(--navy);margin-bottom:8px"></div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>סטטוס תשלום</label>
+        <select id="o-status">
+          <option value="pending">ממתין לתשלום</option>
+          <option value="paid">שולם</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>הערות</label>
+        <input type="text" id="o-notes" placeholder="הערות אופציונליות">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeOrderModal()">ביטול</button>
+      <button class="btn btn-primary" onclick="saveOrder()">💾 שמור הזמנה</button>
+    </div>
+  </div>
+</div>
+
+<!-- PRINT AREA -->
+<div class="print-area" id="print-area"></div>
+
+<!-- NOTIFICATION -->
+<div class="notif" id="notif"></div>
+
+<!-- ====================================
+     SCRIPT
+===================================== -->
+<script>
+// ==========================================
+// FIREBASE CONFIGURATION
+// ==========================================
+// REPLACE the values below with your Firebase project config.
+// Get them from: Firebase Console → Project Settings → Your Apps → Web App
+// ==========================================
+const FIREBASE_CONFIG = {
+  apiKey: "PASTE_YOUR_API_KEY_HERE",
+  authDomain: "PASTE_YOUR_AUTH_DOMAIN_HERE",
+  projectId: "PASTE_YOUR_PROJECT_ID_HERE",
+  storageBucket: "PASTE_YOUR_STORAGE_BUCKET_HERE",
+  messagingSenderId: "PASTE_YOUR_MESSAGING_SENDER_ID_HERE",
+  appId: "PASTE_YOUR_APP_ID_HERE"
+};
+// ADMIN_PASSWORD: The admin email is set in Firebase Auth.
+// Here you can also set a fallback local admin for testing:
+const LOCAL_ADMIN_EMAIL = "admin@tt-migdal.co.il";
+const LOCAL_ADMIN_PASS  = "admin1234";  // CHANGE THIS!
+
+// ==========================================
+// CLASSES CONFIG
+// ==========================================
+const CLASSES = [
+  'א1','א2','ב1','ב2','ג1','ג2','ד1','ד2',
+  'ה1','ה2','ו1','ו2','ז1','ז2','ח1','ח2','כולן'
+];
+const CLASS_BADGE = {
+  'א1':'a1','א2':'a2','ב1':'b1','ב2':'b2','ג1':'c1','ג2':'c2',
+  'ד1':'d1','ד2':'d2','ה1':'e1','ה2':'e2','ו1':'f1','ו2':'f2',
+  'ז1':'g1','ז2':'g2','ח1':'h1','ח2':'h2','כולן':'all'
+};
+const CLASS_ROW = {
+  'א1':'a','א2':'a','ב1':'b','ב2':'b','ג1':'c','ג2':'c','ד1':'d','ד2':'d',
+  'ה1':'e','ה2':'e','ו1':'f','ו2':'f','ז1':'g','ז2':'g','ח1':'h','ח2':'h','כולן':'a'
+};
+
+function classBadge(cls){
+  return `<span class="badge badge-${CLASS_BADGE[cls]||'a1'}">${cls}</span>`;
+}
+function classRow(cls){
+  return CLASS_ROW[cls]||'a';
+}
+// Normalize old-format classes (א׳1 → א1)
+function normalizeClass(cls){
+  if(!cls) return cls;
+  return cls.replace(/׳/g,'').replace(/'/g,'').replace(/'/g,'');
+}
+
+// ==========================================
+// DATA LAYER — localStorage fallback
+// ==========================================
+let books    = [];
+let students = [];
+let orders   = [];
+
+let db = null, auth = null;
+let firebaseReady = false;
+let currentUser = null;
+let currentRole = null; // 'admin' | 'parent'
+let parentStudentId = null;
+let confirmationResult = null;
+let editingBookImageBase64 = null;
+let newBookImageBase64 = null;
+
+// ==========================================
+// INIT
+// ==========================================
+window.addEventListener('DOMContentLoaded', async () => {
+  populateClassSelects();
+  try {
+    if (FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.includes('PASTE')) {
+      firebase.initializeApp(FIREBASE_CONFIG);
+      db   = firebase.firestore();
+      auth = firebase.auth();
+      firebaseReady = true;
+      auth.onAuthStateChanged(onAuthStateChanged);
+    } else {
+      // No Firebase config — local mode
+      loadLocal();
+      showScreen('login');
+      hideLoading();
+    }
+  } catch(e) {
+    console.warn('Firebase init failed:', e);
+    loadLocal();
+    showScreen('login');
+    hideLoading();
+  }
+});
+
+async function onAuthStateChanged(user) {
+  if (user) {
+    currentUser = user;
+    // Check if admin
+    const isAdmin = await checkIsAdmin(user.uid);
+    if (isAdmin) {
+      currentRole = 'admin';
+      await loadDataFromFirebase();
+      showAdminScreen();
+    } else {
+      currentRole = 'parent';
+      await loadDataFromFirebase();
+      showParentScreen(user.phoneNumber);
+    }
+  } else {
+    showScreen('login');
+  }
+  hideLoading();
+}
+
+async function checkIsAdmin(uid) {
+  if (!db) return false;
+  try {
+    const doc = await db.collection('admins').doc(uid).get();
+    return doc.exists;
+  } catch { return false; }
+}
+
+// ==========================================
+// LOCAL STORAGE FALLBACK
+// ==========================================
+function loadLocal() {
+  books    = JSON.parse(localStorage.getItem('tt_books')    || '[]').map(normalizeBookClass);
+  students = JSON.parse(localStorage.getItem('tt_students') || '[]').map(normalizeStudentClass);
+  orders   = JSON.parse(localStorage.getItem('tt_orders')   || '[]');
+  if (!books.length && !students.length) loadSampleData();
+}
+function normalizeBookClass(b){ return {...b, class: normalizeClass(b.class)}; }
+function normalizeStudentClass(s){ return {...s, class: normalizeClass(s.class)}; }
+
+function saveLocal() {
+  localStorage.setItem('tt_books',    JSON.stringify(books));
+  localStorage.setItem('tt_students', JSON.stringify(students));
+  localStorage.setItem('tt_orders',   JSON.stringify(orders));
+}
+
+// ==========================================
+// FIREBASE DATA OPS
+// ==========================================
+async function loadDataFromFirebase() {
+  if (!db) { loadLocal(); return; }
+  try {
+    const [bSnap, sSnap, oSnap] = await Promise.all([
+      db.collection('books').get(),
+      db.collection('students').get(),
+      db.collection('orders').get()
+    ]);
+    books    = bSnap.docs.map(d => ({id: d.id, ...d.data()}));
+    students = sSnap.docs.map(d => ({id: d.id, ...d.data()})).map(normalizeStudentClass);
+    orders   = oSnap.docs.map(d => ({id: d.id, ...d.data()}));
+  } catch(e) {
+    console.warn('Firestore load failed, using local:', e);
+    loadLocal();
+  }
+}
+
+async function saveBook(book) {
+  if (db) {
+    try {
+      if (book.id && typeof book.id === 'string' && book.id.length > 10) {
+        await db.collection('books').doc(book.id).set(book);
+      } else {
+        const ref = await db.collection('books').add(book);
+        book.id = ref.id;
+      }
+    } catch(e){ console.warn(e); }
+  }
+  saveLocal();
+}
+async function deleteBookDB(id) {
+  if (db) { try { await db.collection('books').doc(String(id)).delete(); } catch(e){} }
+  books = books.filter(b => b.id != id);
+  saveLocal();
+}
+async function saveStudent(student) {
+  if (db) {
+    try {
+      if (student.id && typeof student.id === 'string' && student.id.length > 10) {
+        await db.collection('students').doc(student.id).set(student);
+      } else {
+        const ref = await db.collection('students').add(student);
+        student.id = ref.id;
+      }
+    } catch(e){ console.warn(e); }
+  }
+  saveLocal();
+}
+async function deleteStudentDB(id) {
+  if (db) { try { await db.collection('students').doc(String(id)).delete(); } catch(e){} }
+  students = students.filter(s => s.id != id);
+  orders   = orders.filter(o => o.studentId != id);
+  saveLocal();
+}
+async function saveOrderDB(order) {
+  if (db) {
+    try {
+      if (order.id && typeof order.id === 'string' && order.id.length > 10) {
+        await db.collection('orders').doc(order.id).set(order);
+      } else {
+        const ref = await db.collection('orders').add(order);
+        order.id = ref.id;
+      }
+    } catch(e){ console.warn(e); }
+  }
+  saveLocal();
+}
+async function deleteOrderDB(id) {
+  if (db) { try { await db.collection('orders').doc(String(id)).delete(); } catch(e){} }
+  orders = orders.filter(o => o.id != id);
+  saveLocal();
+}
+
+// ==========================================
+// AUTH — LOGIN SCREENS
+// ==========================================
+function switchLoginTab(tab) {
+  document.querySelectorAll('.login-tab').forEach((t,i) => t.classList.toggle('active', (i===0 && tab==='parent')||(i===1 && tab==='admin')));
+  document.getElementById('login-parent').classList.toggle('active', tab==='parent');
+  document.getElementById('login-admin').classList.toggle('active', tab==='admin');
+}
+
+// --- Admin Login ---
+async function adminLogin() {
+  const email = document.getElementById('admin-email').value.trim();
+  const pass  = document.getElementById('admin-pass').value;
+  const errEl = document.getElementById('login-error-admin');
+  errEl.style.display = 'none';
+  showLoading('מתחבר...');
+
+  // Local fallback
+  if (!firebaseReady) {
+    if (email === LOCAL_ADMIN_EMAIL && pass === LOCAL_ADMIN_PASS) {
+      currentRole = 'admin';
+      loadLocal();
+      showAdminScreen();
+      hideLoading();
+    } else {
+      errEl.textContent = 'אימייל או סיסמה שגויים';
+      errEl.style.display = 'block';
+      hideLoading();
+    }
+    return;
+  }
+
+  try {
+    const cred = await auth.signInWithEmailAndPassword(email, pass);
+    const isAdmin = await checkIsAdmin(cred.user.uid);
+    if (!isAdmin) {
+      await auth.signOut();
+      errEl.textContent = 'משתמש זה אינו מנהל';
+      errEl.style.display = 'block';
+      hideLoading();
+      return;
+    }
+    // onAuthStateChanged will handle the rest
+  } catch(e) {
+    errEl.textContent = 'שגיאת כניסה: ' + (e.message || e.code);
+    errEl.style.display = 'block';
+    hideLoading();
+  }
+}
+
+// --- Parent SMS Login ---
+function parentSendOTP() {
+  const phone = document.getElementById('parent-phone').value.trim().replace(/[^0-9+]/g, '');
+  const errEl = document.getElementById('login-error-parent');
+  errEl.style.display = 'none';
+
+  if (!phone || phone.length < 9) {
+    errEl.textContent = 'נא להזין מספר טלפון תקין';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  // Normalize Israeli phone
+  let e164 = phone;
+  if (phone.startsWith('0')) e164 = '+972' + phone.slice(1);
+  else if (!phone.startsWith('+')) e164 = '+972' + phone;
+
+  if (!firebaseReady) {
+    // Local fallback — just check if phone exists in students
+    const found = students.find(s => s.phone && s.phone.replace(/[^0-9]/g,'') === phone.replace(/[^0-9]/g,''));
+    if (!found) {
+      errEl.textContent = 'מספר הטלפון לא נמצא במערכת';
+      errEl.style.display = 'block';
+      return;
+    }
+    // Skip OTP in local mode
+    currentRole = 'parent';
+    parentStudentId = found.id;
+    showParentScreen(phone);
+    return;
+  }
+
+  showLoading('שולח קוד SMS...');
+  const recaptchaVerifier = new firebase.auth.RecaptchaVerifier('recaptcha-container', { size: 'invisible' });
+  auth.signInWithPhoneNumber(e164, recaptchaVerifier)
+    .then(result => {
+      confirmationResult = result;
+      document.getElementById('parent-step1').classList.remove('active');
+      document.getElementById('parent-step2').classList.add('active');
+      document.getElementById('otp0').focus();
+      hideLoading();
+    })
+    .catch(e => {
+      errEl.textContent = 'שגיאה בשליחת SMS: ' + (e.message || e.code);
+      errEl.style.display = 'block';
+      hideLoading();
+      try { recaptchaVerifier.clear(); } catch {}
+    });
+}
+
+function otpMove(idx, el) {
+  el.value = el.value.replace(/\D/g,'');
+  if (el.value && idx < 5) document.getElementById('otp' + (idx+1)).focus();
+  if (idx === 5 && el.value) parentVerifyOTP();
+}
+
+async function parentVerifyOTP() {
+  const code = [0,1,2,3,4,5].map(i => document.getElementById('otp'+i).value).join('');
+  const errEl = document.getElementById('login-error-otp');
+  errEl.style.display = 'none';
+  if (code.length !== 6) { errEl.textContent = 'נא להזין 6 ספרות'; errEl.style.display = 'block'; return; }
+  if (!confirmationResult) { errEl.textContent = 'שגיאה — נא לנסות שוב'; errEl.style.display = 'block'; return; }
+  showLoading('מאמת...');
+  try {
+    await confirmationResult.confirm(code);
+    // onAuthStateChanged handles the rest
+  } catch(e) {
+    errEl.textContent = 'קוד שגוי, נסה שוב';
+    errEl.style.display = 'block';
+    hideLoading();
+  }
+}
+
+function backToPhone() {
+  document.getElementById('parent-step2').classList.remove('active');
+  document.getElementById('parent-step1').classList.add('active');
+  [0,1,2,3,4,5].forEach(i => document.getElementById('otp'+i).value = '');
+}
+
+async function logout() {
+  if (auth) await auth.signOut();
+  currentUser = null; currentRole = null; parentStudentId = null;
+  showScreen('login');
+}
+
+// ==========================================
+// SCREEN ROUTING
+// ==========================================
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+}
+function showLoading(msg) {
+  document.getElementById('loading-overlay').style.display = 'flex';
+  document.querySelector('.loading-text').textContent = msg || 'טוען...';
+}
+function hideLoading() {
+  document.getElementById('loading-overlay').style.display = 'none';
+}
+function showAdminScreen() {
+  if (currentUser) document.getElementById('admin-username').textContent = currentUser.email || 'מנהל';
+  renderAllAdmin();
+  showScreen('admin');
+}
+
+function showParentScreen(phoneOrUid) {
+  // Find student by phone
+  let student = null;
+  if (phoneOrUid) {
+    const clean = String(phoneOrUid).replace(/[^0-9]/g,'');
+    student = students.find(s => {
+      const sp = String(s.phone||'').replace(/[^0-9]/g,'');
+      return sp && (sp === clean || sp.endsWith(clean.slice(-9)) || clean.endsWith(sp.slice(-9)));
+    });
+  }
+  if (!student && parentStudentId) {
+    student = students.find(s => s.id == parentStudentId);
+  }
+  showScreen('parent');
+  if (!student) {
+    document.getElementById('parent-no-student').style.display = 'block';
+    document.getElementById('parent-order-form').style.display = 'none';
+    document.getElementById('parent-order-done').style.display = 'none';
+    return;
+  }
+  parentStudentId = student.id;
+  document.getElementById('parent-student-name').textContent = student.first + ' ' + student.last;
+  document.getElementById('parent-student-class').textContent = 'כיתה ' + student.class;
+  document.getElementById('parent-header-sub').textContent = student.first + ' ' + student.last + ' — כיתה ' + student.class;
+
+  const existingOrder = orders.find(o => o.studentId == student.id);
+  if (existingOrder) {
+    showParentOrderDone(existingOrder, student);
+  } else {
+    showParentOrderForm(student);
+  }
+}
+
+function showParentOrderDone(order, student) {
+  document.getElementById('parent-order-form').style.display = 'none';
+  document.getElementById('parent-no-student').style.display = 'none';
+  document.getElementById('parent-order-done').style.display = 'block';
+  document.getElementById('parent-order-done-text').textContent =
+    `סה"כ: ₪${(order.total||0).toFixed(2)} | ${order.date||''}`;
+
+  const bookRows = (order.items||[]).map(i => {
+    const b = books.find(x => x.id == i.bookId);
+    if (!b) return '';
+    return `<div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)">
+      <div>${b.name}</div>
+      <div style="font-weight:700">${b.price ? '₪'+b.price : '—'}</div>
+    </div>`;
+  }).join('');
+  const statusLabel = order.status === 'paid' ? '✅ שולם' : order.status === 'collected' ? '📦 נאסף' : '⏳ ממתין לתשלום';
+  document.getElementById('parent-order-summary-card').innerHTML = `
+    <div style="padding:16px">
+      <div style="font-weight:700;margin-bottom:12px;color:var(--navy)">פרטי הזמנה:</div>
+      ${bookRows}
+      <div style="display:flex;justify-content:space-between;margin-top:12px;font-weight:700;font-size:1.05rem">
+        <div>סה"כ</div><div>₪${(order.total||0).toFixed(2)}</div>
+      </div>
+      <div style="margin-top:8px;font-size:0.82rem;color:var(--gray)">${statusLabel}</div>
+    </div>`;
+}
+
+function showParentOrderForm(student) {
+  if (!student) student = students.find(s => s.id == parentStudentId);
+  if (!student) return;
+  document.getElementById('parent-order-done').style.display = 'none';
+  document.getElementById('parent-no-student').style.display = 'none';
+  document.getElementById('parent-order-form').style.display = 'block';
+  document.getElementById('parent-student-name').textContent = student.first + ' ' + student.last;
+  document.getElementById('parent-student-class').textContent = 'כיתה ' + student.class;
+
+  const gradeBase = student.class.replace(/[12]$/,'');
+  const relevantBooks = books.filter(b => b.class === 'כולן' || b.class === student.class || b.class.replace(/[12]$/,'') === gradeBase);
+  const existingOrder = orders.find(o => o.studentId == student.id);
+  const existingItems = existingOrder ? (existingOrder.items||[]) : [];
+
+  document.getElementById('parent-books-list').innerHTML = relevantBooks.length === 0
+    ? '<div class="empty-state"><div class="emoji">📭</div><p>אין ספרים מוגדרים לכיתה זו</p></div>'
+    : relevantBooks.map(b => {
+        const checked = existingItems.some(i => i.bookId == b.id);
+        const imgHtml = b.image
+          ? `<img src="${b.image}" style="width:44px;height:56px;object-fit:cover;border-radius:4px;border:1px solid var(--border);flex-shrink:0">`
+          : `<div style="width:44px;height:56px;background:var(--gray-light);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0">📖</div>`;
+        return `<div class="book-order-item">
+          ${imgHtml}
+          <div class="book-order-info">
+            <div class="book-order-name">${b.name}</div>
+            <div class="book-order-meta">${b.supplier||''}</div>
+          </div>
+          <div class="book-order-price">${b.price ? '₪'+b.price : '—'}</div>
+          <div class="book-order-check">
+            <input type="checkbox" data-book="${b.id}" data-price="${b.price||0}"
+              ${checked ? 'checked' : ''} onchange="calcParentTotal()">
+          </div>
+        </div>`;
+      }).join('');
+  calcParentTotal();
+}
+
+function calcParentTotal() {
+  const checks = document.querySelectorAll('#parent-books-list input[type=checkbox]:checked');
+  let total = 0;
+  checks.forEach(c => total += parseFloat(c.dataset.price)||0);
+  document.getElementById('parent-total').textContent = '₪' + total.toFixed(2);
+}
+
+async function parentSubmitOrder() {
+  const student = students.find(s => s.id == parentStudentId);
+  if (!student) return;
+  const checks = document.querySelectorAll('#parent-books-list input[type=checkbox]:checked');
+  if (!checks.length) { notify('נא לבחור לפחות ספר אחד', 'error'); return; }
+  const items = Array.from(checks).map(c => ({ bookId: c.dataset.book, qty: 1 }));
+  const total = Array.from(checks).reduce((s,c) => s + (parseFloat(c.dataset.price)||0), 0);
+  showLoading('שומר הזמנה...');
+
+  // Remove existing
+  const existingIdx = orders.findIndex(o => o.studentId == student.id);
+  let order = {
+    studentId: student.id,
+    items, total,
+    status: 'pending',
+    notes: '',
+    date: new Date().toLocaleDateString('he-IL'),
+    parentPhone: currentUser?.phoneNumber || ''
+  };
+  if (existingIdx >= 0) {
+    order.id = orders[existingIdx].id;
+    orders[existingIdx] = order;
+  } else {
+    order.id = 'ord_' + Date.now();
+    orders.push(order);
+  }
+  await saveOrderDB(order);
+  hideLoading();
+  notify('✅ ההזמנה נשמרה בהצלחה!');
+  showParentOrderDone(order, student);
+}
+
+// ==========================================
+// ADMIN PANEL NAVIGATION
+// ==========================================
+function adminPanel(name) {
+  document.querySelectorAll('#screen-admin .panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('#admin-nav .nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('admin-panel-'+name).classList.add('active');
+  const tabs = ['books','students','orders','supplier','slips'];
+  document.querySelectorAll('#admin-nav .nav-tab')[tabs.indexOf(name)].classList.add('active');
+  if (name === 'supplier') renderSupplier();
+  if (name === 'slips') renderSlipsPreview();
+}
+
+function renderAllAdmin() {
+  renderBooks(); renderBookStats();
+  renderStudents(); renderStudentStats();
+  renderOrders(); renderOrderStats();
+}
+
+// ==========================================
+// CLASS SELECT POPULATION
+// ==========================================
+function populateClassSelects() {
+  const selects = ['b-class','s-class','edit-b-class','filter-books-class','filter-students-class','filter-orders-class','filter-slip-class'];
+  selects.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const hasAll = el.querySelector('option[value=""]');
+    // Remove all except blank
+    while (el.options.length > (hasAll ? 1 : 0)) el.remove(hasAll ? 1 : 0);
+    CLASSES.forEach(c => {
+      if (c === 'כולן' && ['filter-books-class','filter-students-class','filter-orders-class','filter-slip-class'].includes(id)) return;
+      const opt = document.createElement('option');
+      opt.value = c; opt.textContent = c;
+      el.appendChild(opt);
+    });
+  });
+}
+
+// ==========================================
+// BOOKS
+// ==========================================
+function previewBookImage(input) {
+  if (!input.files[0]) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    newBookImageBase64 = e.target.result;
+    document.getElementById('b-image-preview').innerHTML =
+      `<div class="img-preview-wrap" style="margin-top:6px">
+        <img src="${e.target.result}" class="img-preview">
+        <button class="img-remove" onclick="clearNewBookImage()">✕</button>
+      </div>`;
+  };
+  reader.readAsDataURL(input.files[0]);
+}
+function clearNewBookImage() {
+  newBookImageBase64 = null;
+  document.getElementById('b-image-preview').innerHTML = '';
+  document.getElementById('b-image').value = '';
+}
+
+async function addBook() {
+  const name = document.getElementById('b-name').value.trim();
+  const cls  = document.getElementById('b-class').value;
+  const sup  = document.getElementById('b-supplier').value.trim();
+  const price = parseFloat(document.getElementById('b-price').value) || 0;
+  const isbn  = document.getElementById('b-isbn').value.trim();
+  if (!name || !cls) { notify('נא למלא שם ספר וכיתה', 'error'); return; }
+  const book = { id: 'book_'+Date.now(), name, class: cls, supplier: sup, price, isbn, image: newBookImageBase64||'' };
+  books.push(book);
+  await saveBook(book);
+  renderBooks(); renderBookStats();
+  ['b-name','b-isbn'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('b-price').value = '';
+  clearNewBookImage();
+  notify('✅ הספר נוסף');
+}
+
+async function deleteBook(id) {
+  if (!confirm('למחוק ספר זה?')) return;
+  await deleteBookDB(id);
+  renderBooks(); renderBookStats();
+  notify('נמחק', 'error');
+}
+
+function openEditBook(id) {
+  const b = books.find(x => x.id == id);
+  if (!b) return;
+  document.getElementById('edit-book-id').value = b.id;
+  document.getElementById('edit-b-name').value = b.name || '';
+  document.getElementById('edit-b-class').value = b.class || '';
+  document.getElementById('edit-b-supplier').value = b.supplier || '';
+  document.getElementById('edit-b-price').value = b.price || '';
+  document.getElementById('edit-b-isbn').value = b.isbn || '';
+  editingBookImageBase64 = b.image || null;
+  document.getElementById('edit-b-image-preview').innerHTML = b.image
+    ? `<div class="img-preview-wrap" style="margin-top:6px">
+        <img src="${b.image}" class="img-preview">
+        <button class="img-remove" onclick="clearEditImage()">✕</button>
+      </div>` : '';
+  document.getElementById('edit-book-modal').classList.add('open');
+}
+function closeEditBook() {
+  document.getElementById('edit-book-modal').classList.remove('open');
+  editingBookImageBase64 = null;
+}
+function previewEditImage(input) {
+  if (!input.files[0]) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    editingBookImageBase64 = e.target.result;
+    document.getElementById('edit-b-image-preview').innerHTML =
+      `<div class="img-preview-wrap" style="margin-top:6px">
+        <img src="${e.target.result}" class="img-preview">
+        <button class="img-remove" onclick="clearEditImage()">✕</button>
+      </div>`;
+  };
+  reader.readAsDataURL(input.files[0]);
+}
+function clearEditImage() {
+  editingBookImageBase64 = null;
+  document.getElementById('edit-b-image-preview').innerHTML = '';
+  document.getElementById('edit-b-image').value = '';
+}
+
+async function saveEditBook() {
+  const id   = document.getElementById('edit-book-id').value;
+  const name = document.getElementById('edit-b-name').value.trim();
+  const cls  = document.getElementById('edit-b-class').value;
+  if (!name || !cls) { notify('שם וכיתה חובה', 'error'); return; }
+  const idx = books.findIndex(b => b.id == id);
+  if (idx < 0) return;
+  books[idx] = {
+    ...books[idx],
+    name,
+    class: cls,
+    supplier: document.getElementById('edit-b-supplier').value.trim(),
+    price: parseFloat(document.getElementById('edit-b-price').value) || 0,
+    isbn: document.getElementById('edit-b-isbn').value.trim(),
+    image: editingBookImageBase64 !== undefined ? editingBookImageBase64 : books[idx].image
+  };
+  await saveBook(books[idx]);
+  closeEditBook();
+  renderBooks(); renderBookStats();
+  notify('✅ הספר עודכן');
+}
+
+function renderBooks() {
+  const q  = (document.getElementById('search-books')?.value||'').toLowerCase();
+  const cf = document.getElementById('filter-books-class')?.value||'';
+  const tbody = document.getElementById('books-tbody');
+  const filtered = books.filter(b =>
+    (!cf || b.class === cf) &&
+    (!q || (b.name||'').toLowerCase().includes(q) || (b.supplier||'').toLowerCase().includes(q))
+  );
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="emoji">📭</div><p>אין ספרים</p></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = filtered.map(b => {
+    const ordered = orders.reduce((sum,o) => {
+      const item = (o.items||[]).find(i => i.bookId == b.id);
+      return sum + (item ? (item.qty||1) : 0);
+    }, 0);
+    const imgHtml = b.image
+      ? `<img src="${b.image}" class="book-thumb" alt="">`
+      : `<div class="book-thumb-placeholder">📖</div>`;
+    return `<tr class="row-${classRow(b.class)}">
+      <td>${imgHtml}</td>
+      <td><strong>${b.name}</strong>${b.isbn ? `<br><small style="color:var(--gray)">${b.isbn}</small>` : ''}</td>
+      <td>${classBadge(b.class)}</td>
+      <td>${b.supplier||'—'}</td>
+      <td>${b.price ? '₪'+Number(b.price).toFixed(2) : '—'}</td>
+      <td><strong>${ordered}</strong> עותקים</td>
+      <td style="display:flex;gap:4px">
+        <button class="btn btn-outline btn-sm" onclick="openEditBook('${b.id}')">✏️</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteBook('${b.id}')">🗑️</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function renderBookStats() {
+  const suppliers = [...new Set(books.map(b => b.supplier).filter(Boolean))];
+  document.getElementById('books-stats').innerHTML = `
+    <div class="stat-box"><div class="stat-num">${books.length}</div><div class="stat-label">סה"כ ספרים</div></div>
+    <div class="stat-box gold"><div class="stat-num">${suppliers.length}</div><div class="stat-label">ספקים</div></div>
+    <div class="stat-box"><div class="stat-num">${[...new Set(books.map(b=>b.class))].filter(c=>c!=='כולן').length}</div><div class="stat-label">כיתות עם ספרים</div></div>
+  `;
+}
+
+function exportBooksCSV() {
+  const rows = [['שם_ספר','כיתה','ספק','מחיר','ISBN']];
+  books.forEach(b => rows.push([b.name, b.class, b.supplier||'', b.price||'', b.isbn||'']));
+  downloadCSV(rows, 'ספרי-לימוד.csv');
+}
+
+function importBooksCSV(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async ev => {
+    const lines = ev.target.result.split('\n').filter(l => l.trim());
+    const headers = lines[0].split(',').map(h => h.trim().replace(/"/g,''));
+    let added = 0;
+    for (let i = 1; i < lines.length; i++) {
+      const vals = lines[i].split(',').map(v => v.trim().replace(/"/g,''));
+      const obj = {};
+      headers.forEach((h,idx) => obj[h] = vals[idx]||'');
+      const name = obj['שם_ספר']||obj['name']||'';
+      const cls  = normalizeClass(obj['כיתה']||obj['class']||'');
+      if (!name || !cls) continue;
+      const book = { id: 'book_'+(Date.now()+i), name, class: cls,
+        supplier: obj['ספק']||obj['supplier']||'',
+        price: parseFloat(obj['מחיר']||obj['price'])||0,
+        isbn: obj['ISBN']||'', image: '' };
+      books.push(book);
+      await saveBook(book);
+      added++;
+    }
+    renderBooks(); renderBookStats();
+    notify(`✅ יובאו ${added} ספרים`);
+    e.target.value = '';
+  };
+  reader.readAsText(file, 'UTF-8');
+}
+
+// ==========================================
+// STUDENTS
+// ==========================================
+async function addStudent() {
+  const first = document.getElementById('s-first').value.trim();
+  const last  = document.getElementById('s-last').value.trim();
+  const cls   = document.getElementById('s-class').value;
+  const phone = document.getElementById('s-phone').value.trim();
+  const email = document.getElementById('s-email').value.trim();
+  if (!first || !last || !cls) { notify('נא למלא שם וכיתה', 'error'); return; }
+  const student = { id: 'stu_'+Date.now(), first, last, class: cls, phone, email };
+  students.push(student);
+  await saveStudent(student);
+  renderStudents(); renderStudentStats();
+  ['s-first','s-last','s-phone','s-email'].forEach(id => document.getElementById(id).value = '');
+  notify('✅ התלמיד נוסף');
+}
+
+async function deleteStudent(id) {
+  if (!confirm('למחוק תלמיד זה?')) return;
+  await deleteStudentDB(id);
+  renderStudents(); renderStudentStats();
+  notify('נמחק', 'error');
+}
+
+function renderStudents() {
+  const q  = (document.getElementById('search-students')?.value||'').toLowerCase();
+  const cf = document.getElementById('filter-students-class')?.value||'';
+  const tbody = document.getElementById('students-tbody');
+  const filtered = students.filter(s =>
+    (!cf || s.class === cf) &&
+    (!q || `${s.first} ${s.last}`.toLowerCase().includes(q))
+  );
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><div class="emoji">👥</div><p>אין תלמידים</p></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = filtered.map(s => {
+    const order = orders.find(o => o.studentId == s.id);
+    const statusHtml = order
+      ? (order.status==='paid' ? '<span class="badge" style="background:#dcfce7;color:#166534">✅ שולם</span>'
+        : order.status==='collected' ? '<span class="badge" style="background:#e0e7ff;color:#3730a3">📦 נאסף</span>'
+        : '<span class="badge" style="background:#fef3c7;color:#92400e">⏳ ממתין</span>')
+      : '<span class="badge" style="background:#f3f4f6;color:#6b7280">אין הזמנה</span>';
+    return `<tr class="row-${classRow(s.class)}">
+      <td><strong>${s.first} ${s.last}</strong></td>
+      <td>${classBadge(s.class)}</td>
+      <td>${s.phone||'—'}</td>
+      <td>${s.email||'—'}</td>
+      <td>${statusHtml}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteStudent('${s.id}')">🗑️</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderStudentStats() {
+  const orderedIds = orders.map(o => o.studentId);
+  document.getElementById('students-stats').innerHTML = `
+    <div class="stat-box"><div class="stat-num">${students.length}</div><div class="stat-label">סה"כ תלמידים</div></div>
+    <div class="stat-box green"><div class="stat-num">${orderedIds.filter(id => students.find(s=>s.id==id)).length}</div><div class="stat-label">עם הזמנה</div></div>
+    <div class="stat-box gold"><div class="stat-num">${students.length - orderedIds.filter(id => students.find(s=>s.id==id)).length}</div><div class="stat-label">ללא הזמנה</div></div>
+  `;
+}
+
+function importStudentsCSV(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async ev => {
+    const lines = ev.target.result.split('\n').filter(l => l.trim());
+    const headers = lines[0].split(',').map(h => h.trim().replace(/"/g,''));
+    let added = 0;
+    for (let i = 1; i < lines.length; i++) {
+      const vals = lines[i].split(',').map(v => v.trim().replace(/"/g,''));
+      const obj = {};
+      headers.forEach((h,idx) => obj[h] = vals[idx]||'');
+      const first = obj['שם_פרטי']||obj['first']||'';
+      const cls   = normalizeClass(obj['כיתה']||obj['class']||'');
+      if (!first || !cls) continue;
+      const student = { id: 'stu_'+(Date.now()+i),
+        first, last: obj['שם_משפחה']||obj['last']||'', class: cls,
+        phone: obj['טלפון']||obj['phone']||'',
+        email: obj['אימייל']||obj['email']||'' };
+      students.push(student);
+      await saveStudent(student);
+      added++;
+    }
+    renderStudents(); renderStudentStats();
+    notify(`✅ יובאו ${added} תלמידים`);
+    e.target.value = '';
+  };
+  reader.readAsText(file, 'UTF-8');
+}
+
+// ==========================================
+// ORDERS (admin)
+// ==========================================
+function openOrderModal() {
+  const sel = document.getElementById('o-student');
+  sel.innerHTML = '<option value="">— בחר תלמיד —</option>' +
+    [...students].sort((a,b) => a.class.localeCompare(b.class,'he')||`${a.last}${a.first}`.localeCompare(`${b.last}${b.first}`,'he'))
+    .map(s => `<option value="${s.id}">${s.first} ${s.last} (${s.class})</option>`).join('');
+  document.getElementById('o-books-list').innerHTML = '';
+  document.getElementById('o-total').innerHTML = '';
+  document.getElementById('o-notes').value = '';
+  document.getElementById('order-modal').classList.add('open');
+}
+function closeOrderModal() { document.getElementById('order-modal').classList.remove('open'); }
+
+function loadStudentBooks() {
+  const sid = document.getElementById('o-student').value;
+  if (!sid) return;
+  const student = students.find(s => s.id == sid);
+  if (!student) return;
+  const gradeBase = student.class.replace(/[12]$/,'');
+  const relevantBooks = books.filter(b => b.class==='כולן' || b.class===student.class || b.class.replace(/[12]$/,'')=== gradeBase);
+  const existingOrder = orders.find(o => o.studentId == sid);
+  const existingItems = existingOrder ? (existingOrder.items||[]) : [];
+  document.getElementById('o-books-list').innerHTML = `
+    <div style="font-weight:600;margin-bottom:8px;color:var(--navy)">ספרים לכיתה ${student.class}:</div>
+    ${!relevantBooks.length ? '<p style="color:var(--gray)">אין ספרים לכיתה זו</p>' : ''}
+    ${relevantBooks.map(b => {
+      const chk = existingItems.some(i => i.bookId == b.id);
+      return `<div style="display:flex;align-items:center;gap:10px;padding:8px;border-bottom:1px solid var(--border)">
+        <input type="checkbox" id="ob-${b.id}" data-book="${b.id}" data-price="${b.price||0}" ${chk?'checked':''} onchange="calcOrderTotal()">
+        <label for="ob-${b.id}" style="flex:1;cursor:pointer">${b.name}</label>
+        <span style="color:var(--gray);font-size:0.83rem">${b.price ? '₪'+b.price : '—'}</span>
+      </div>`;
+    }).join('')}`;
+  calcOrderTotal();
+}
+
+function calcOrderTotal() {
+  const checks = document.querySelectorAll('#o-books-list input[type=checkbox]:checked');
+  let total = 0;
+  checks.forEach(c => total += parseFloat(c.dataset.price)||0);
+  document.getElementById('o-total').innerHTML = `<strong>סה"כ: ₪${total.toFixed(2)}</strong>`;
+}
+
+async function saveOrder() {
+  const sid = document.getElementById('o-student').value;
+  if (!sid) { notify('נא לבחור תלמיד', 'error'); return; }
+  const checks = document.querySelectorAll('#o-books-list input[type=checkbox]:checked');
+  if (!checks.length) { notify('נא לבחור לפחות ספר אחד', 'error'); return; }
+  const items = Array.from(checks).map(c => ({ bookId: c.dataset.book, qty: 1 }));
+  const total = Array.from(checks).reduce((s,c) => s + (parseFloat(c.dataset.price)||0), 0);
+  const status = document.getElementById('o-status').value;
+  const notes  = document.getElementById('o-notes').value;
+  showLoading('שומר...');
+  const existingIdx = orders.findIndex(o => o.studentId == sid);
+  let order = { studentId: sid, items, total, status, notes, date: new Date().toLocaleDateString('he-IL') };
+  if (existingIdx >= 0) {
+    order.id = orders[existingIdx].id;
+    orders[existingIdx] = order;
+  } else {
+    order.id = 'ord_'+Date.now();
+    orders.push(order);
+  }
+  await saveOrderDB(order);
+  hideLoading();
+  closeOrderModal(); renderOrders(); renderOrderStats();
+  notify('✅ ההזמנה נשמרה');
+}
+
+async function deleteOrder(id) {
+  if (!confirm('למחוק הזמנה זו?')) return;
+  await deleteOrderDB(id);
+  renderOrders(); renderOrderStats();
+  notify('נמחקה', 'error');
+}
+
+async function markCollected(id) {
+  const o = orders.find(x => x.id == id);
+  if (!o) return;
+  o.status = 'collected';
+  await saveOrderDB(o);
+  renderOrders(); renderOrderStats();
+  notify('📦 סומן כנאסף');
+}
+async function markPaid(id) {
+  const o = orders.find(x => x.id == id);
+  if (!o) return;
+  o.status = 'paid';
+  await saveOrderDB(o);
+  renderOrders(); renderOrderStats();
+  notify('✅ סומן כשולם');
+}
+
+function renderOrders() {
+  const q  = (document.getElementById('search-orders')?.value||'').toLowerCase();
+  const cf = document.getElementById('filter-orders-class')?.value||'';
+  const sf = document.getElementById('filter-orders-status')?.value||'';
+  const tbody = document.getElementById('orders-tbody');
+  const filtered = orders.filter(o => {
+    const s = students.find(x => x.id == o.studentId);
+    if (!s) return false;
+    return (!cf || s.class === cf) && (!sf || o.status === sf) &&
+      (!q || `${s.first} ${s.last}`.toLowerCase().includes(q));
+  });
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="emoji">📋</div><p>אין הזמנות</p></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = filtered.map(o => {
+    const s = students.find(x => x.id == o.studentId);
+    const bookNames = (o.items||[]).map(i => books.find(b => b.id == i.bookId)?.name).filter(Boolean).join(', ');
+    const statusBadge = o.status==='paid'
+      ? '<span class="badge" style="background:#dcfce7;color:#166534">✅ שולם</span>'
+      : o.status==='collected'
+      ? '<span class="badge" style="background:#e0e7ff;color:#3730a3">📦 נאסף</span>'
+      : '<span class="badge" style="background:#fef3c7;color:#92400e">⏳ ממתין</span>';
+    return `<tr class="row-${classRow(s?.class||'')}">
+      <td><strong>${s ? s.first+' '+s.last : '—'}</strong></td>
+      <td>${classBadge(s?.class||'')}</td>
+      <td style="max-width:200px;font-size:0.8rem;color:var(--gray)">${bookNames||'—'}</td>
+      <td><strong>₪${(o.total||0).toFixed(2)}</strong></td>
+      <td>${statusBadge}</td>
+      <td style="font-size:0.8rem">${o.date||''}</td>
+      <td style="display:flex;gap:4px;flex-wrap:wrap">
+        ${o.status==='pending' ? `<button class="btn btn-green btn-sm" onclick="markPaid('${o.id}')">💳</button>` : ''}
+        ${o.status!=='collected' ? `<button class="btn btn-outline btn-sm" onclick="markCollected('${o.id}')">📦</button>` : ''}
+        <button class="btn btn-danger btn-sm" onclick="deleteOrder('${o.id}')">🗑️</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function renderOrderStats() {
+  const total = orders.reduce((s,o) => s+(o.total||0), 0);
+  const paid  = orders.filter(o => o.status==='paid'||o.status==='collected').reduce((s,o) => s+(o.total||0), 0);
+  document.getElementById('orders-stats').innerHTML = `
+    <div class="stat-box"><div class="stat-num">${orders.length}</div><div class="stat-label">הזמנות</div></div>
+    <div class="stat-box gold"><div class="stat-num">₪${total.toFixed(0)}</div><div class="stat-label">סה"כ הוזמן</div></div>
+    <div class="stat-box green"><div class="stat-num">₪${paid.toFixed(0)}</div><div class="stat-label">שולם</div></div>
+    <div class="stat-box"><div class="stat-num">${orders.filter(o=>o.status==='collected').length}</div><div class="stat-label">נאספו</div></div>
+  `;
+}
+
+// ==========================================
+// SUPPLIER SUMMARY
+// ==========================================
+function renderSupplier() {
+  const bySupplier = {};
+  books.forEach(b => {
+    const totalQty = orders.reduce((sum,o) => {
+      const item = (o.items||[]).find(i => i.bookId == b.id);
+      return sum + (item ? (item.qty||1) : 0);
+    }, 0);
+    if (!totalQty) return;
+    const sup = b.supplier||'ללא ספק';
+    if (!bySupplier[sup]) bySupplier[sup] = [];
+    bySupplier[sup].push({...b, totalQty, totalPrice: totalQty*(b.price||0)});
+  });
+  const container = document.getElementById('supplier-summary');
+  if (!Object.keys(bySupplier).length) {
+    container.innerHTML = '<div class="empty-state"><div class="emoji">🏭</div><p>אין הזמנות עדיין</p></div>';
+    return;
+  }
+  container.innerHTML = Object.entries(bySupplier).map(([sup, items]) => {
+    const grandTotal = items.reduce((s,i) => s+i.totalPrice, 0);
+    return `<div class="supplier-section">
+      <div class="supplier-name">🏭 ${sup} — סה"כ: ₪${grandTotal.toFixed(2)}</div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>שם הספר</th><th>כיתה</th><th>כמות</th><th>מחיר ליחידה</th><th>סה"כ</th></tr></thead>
+        <tbody>${items.map(i => `<tr>
+          <td>${i.name}</td><td>${classBadge(i.class)}</td>
+          <td><strong>${i.totalQty}</strong></td>
+          <td>${i.price ? '₪'+i.price : '—'}</td>
+          <td><strong>${i.totalPrice ? '₪'+i.totalPrice.toFixed(2) : '—'}</strong></td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </div>`;
+  }).join('');
+}
+
+function exportSupplierCSV() {
+  const rows = [['ספק','שם_ספר','כיתה','כמות','מחיר_יחידה','סהכ']];
+  books.forEach(b => {
+    const totalQty = orders.reduce((sum,o) => {
+      const item = (o.items||[]).find(i => i.bookId == b.id);
+      return sum + (item ? 1 : 0);
+    }, 0);
+    if (totalQty) rows.push([b.supplier||'ללא ספק', b.name, b.class, totalQty, b.price||0, totalQty*(b.price||0)]);
+  });
+  downloadCSV(rows, 'הזמנה-לספקים.csv');
+}
+
+// ==========================================
+// SLIPS
+// ==========================================
+function renderSlipsPreview() {
+  const cf = document.getElementById('filter-slip-class')?.value||'';
+  const container = document.getElementById('slips-preview');
+  const relevant = orders.filter(o => {
+    const s = students.find(x => x.id == o.studentId);
+    return s && (!cf || s.class === cf);
+  });
+  if (!relevant.length) {
+    container.innerHTML = '<div class="empty-state"><div class="emoji">🗒️</div><p>אין הזמנות להצגה</p></div>';
+    return;
+  }
+  container.innerHTML = relevant.map(o => {
+    const s = students.find(x => x.id == o.studentId);
+    if (!s) return '';
+    const bookRows = (o.items||[]).map(i => {
+      const b = books.find(x => x.id == i.bookId);
+      if (!b) return '';
+      return `<tr style="border-bottom:1px solid var(--border)">
+        <td style="padding:8px 12px">${b.name}</td>
+        <td style="padding:8px 12px">${b.supplier||'—'}</td>
+        <td style="padding:8px 12px;text-align:left">₪${(b.price||0).toFixed(2)}</td>
+        <td style="padding:8px 12px;text-align:center">☐</td>
+      </tr>`;
+    }).join('');
+    const statusBadge = o.status==='paid' ? '✅ שולם' : o.status==='collected' ? '📦 נאסף' : '⏳ ממתין';
+    return `<div class="card" style="border:2px solid var(--navy);margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px">
+        <div>
+          <div style="font-family:'Frank Ruhl Libre',serif;font-size:1.2rem;font-weight:900">${s.first} ${s.last}</div>
+          <div style="font-size:0.82rem;color:var(--gray)">${classBadge(s.class)} &nbsp;|&nbsp; ${o.date||''}</div>
+        </div>
+        <div style="text-align:left">
+          <div style="font-size:1.05rem;font-weight:700">₪${(o.total||0).toFixed(2)}</div>
+          <div style="font-size:0.78rem;color:var(--gray)">${statusBadge}</div>
+        </div>
+      </div>
+      <table style="width:100%;border-collapse:collapse;font-size:0.86rem">
+        <thead><tr style="background:var(--navy);color:var(--gold-light)">
+          <th style="padding:8px 12px;text-align:right">שם הספר</th>
+          <th style="padding:8px 12px;text-align:right">ספק</th>
+          <th style="padding:8px 12px;text-align:left">מחיר</th>
+          <th style="padding:8px 12px;text-align:center">✓</th>
+        </tr></thead>
+        <tbody>${bookRows}</tbody>
+      </table>
+      ${o.notes ? `<div style="margin-top:10px;font-size:0.8rem;color:var(--gray)">📝 ${o.notes}</div>` : ''}
+      <div style="display:flex;justify-content:flex-end;margin-top:10px;gap:8px">
+        <button class="btn btn-outline btn-sm" onclick="printSingleSlip('${o.id}')">🖨️ הדפס</button>
+        ${o.status!=='collected' ? `<button class="btn btn-green btn-sm" onclick="markCollected('${o.id}');renderSlipsPreview()">📦 סמן כנאסף</button>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function buildSlipHTML(o) {
+  const s = students.find(x => x.id == o.studentId);
+  if (!s) return '';
+  const bookRows = (o.items||[]).map(i => {
+    const b = books.find(x => x.id == i.bookId);
+    if (!b) return '';
+    return `<tr><td>${b.name}</td><td>${b.supplier||'—'}</td><td style="text-align:left">₪${(b.price||0).toFixed(2)}</td><td style="text-align:center">☐</td></tr>`;
+  }).join('');
+  return `<div class="slip">
+    <div class="slip-header">
+      <div class="slip-school">תלמוד תורה חב"ד – מגדל העמק</div>
+      <div class="slip-title">דף איסוף ספרי לימוד – שנה"ל תשפ"ו</div>
+    </div>
+    <div class="slip-info">
+      <div class="slip-info-row"><strong>שם התלמיד:</strong> ${s.first} ${s.last}</div>
+      <div class="slip-info-row"><strong>כיתה:</strong> ${s.class} &nbsp;&nbsp; <strong>תאריך:</strong> ${o.date||''}</div>
+      <div class="slip-info-row"><strong>סטטוס:</strong> ${o.status==='paid' ? 'שולם ✅' : 'ממתין לתשלום ⏳'}</div>
+    </div>
+    <div class="slip-books">
+      <table><thead><tr><th>שם הספר</th><th>ספק</th><th>מחיר</th><th>✓ אושר</th></tr></thead>
+      <tbody>${bookRows}</tbody></table>
+      <div class="slip-total">סה"כ לתשלום: ₪${(o.total||0).toFixed(2)}</div>
+    </div>
+    ${o.notes ? `<div style="margin-top:5mm;font-size:9pt;color:#6b7280">הערות: ${o.notes}</div>` : ''}
+    <div class="slip-footer">חתימת הורה: __________________ &nbsp;&nbsp; חתימת מנהל: __________________</div>
+  </div>`;
+}
+
+function printSingleSlip(id) {
+  const o = orders.find(x => x.id == id);
+  if (!o) return;
+  document.getElementById('print-area').innerHTML = buildSlipHTML(o);
+  window.print();
+}
+
+function printAllSlips() {
+  const cf = document.getElementById('filter-slip-class')?.value||'';
+  const relevant = orders.filter(o => {
+    const s = students.find(x => x.id == o.studentId);
+    return s && (!cf || s.class === cf);
+  });
+  if (!relevant.length) { notify('אין הזמנות להדפסה', 'error'); return; }
+  document.getElementById('print-area').innerHTML = relevant.map(buildSlipHTML).join('');
+  window.print();
+}
+
+function printSupplier() {
+  renderSupplier();
+  setTimeout(() => {
+    document.getElementById('print-area').innerHTML = document.getElementById('supplier-summary').innerHTML;
+    window.print();
+  }, 200);
+}
+
+// ==========================================
+// UTILS
+// ==========================================
+function notify(msg, type='success') {
+  const n = document.getElementById('notif');
+  n.textContent = msg;
+  n.className = 'notif ' + type + ' show';
+  setTimeout(() => n.classList.remove('show'), 3000);
+}
+
+function downloadCSV(rows, filename) {
+  const bom = '\uFEFF';
+  const content = bom + rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob([content], { type:'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+}
+
+// ==========================================
+// SAMPLE DATA
+// ==========================================
+function loadSampleData() {
+  books = [
+    { id:'book_1', name:'חומש עם רש"י', class:'א1', supplier:'מוסד הרב קוק', price:45, isbn:'', image:'' },
+    { id:'book_2', name:'סידור תפילה', class:'כולן', supplier:'מוסד הרב קוק', price:38, isbn:'', image:'' },
+    { id:'book_3', name:'גמרא ברכות', class:'ה1', supplier:'עוז והדר', price:72, isbn:'', image:'' },
+    { id:'book_4', name:'לוח שנה לתלמיד', class:'כולן', supplier:'חב"ד', price:12, isbn:'', image:'' },
+    { id:'book_5', name:'נביאים ראשונים', class:'ד1', supplier:'מוסד הרב קוק', price:55, isbn:'', image:'' },
+  ];
+  students = [
+    { id:'stu_1', first:'יוסף', last:'כהן', class:'א1', phone:'0501234567', email:'cohen@gmail.com' },
+    { id:'stu_2', first:'מנחם', last:'לוי', class:'א2', phone:'0529876543', email:'' },
+    { id:'stu_3', first:'שלום', last:'גרינברג', class:'ה1', phone:'0541111222', email:'green@walla.com' },
+    { id:'stu_4', first:'ברוך', last:'שניאורסון', class:'ח1', phone:'0533334455', email:'' },
+  ];
+  orders = [];
+  saveLocal();
+}
+
+// ==========================================
+// INITIAL LOAD (no Firebase)
+// ==========================================
+if (!window.__firebaseListening) {
+  window.__firebaseListening = true;
+}
+</script>
+</body>
+</html>
